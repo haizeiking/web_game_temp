@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🤣啵奇们翻翻乐</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: "Comic Sans MS", "PingFang SC", sans-serif;
+    background: linear-gradient(135deg, #e0e6ff, #fff6fb);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .app {
+    background: #fff;
+    border-radius: 24px;
+    padding: 20px;
+    width: 95%;
+    max-width: 380px;
+    box-shadow: 0 12px 30px rgba(255, 150, 200, 0.4);
+    text-align: center;
+  }
+
+  h1 {
+    color: #ff6fa5;
+    margin-bottom: 10px;
+  }
+
+  .buttons {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  button {
+    background: #ff6fa5;
+    color: white;
+    border: none;
+    border-radius: 999px;
+    padding: 8px 16px;
+    cursor: pointer;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .card {
+    aspect-ratio: 3 / 4;
+    perspective: 800px;
+  }
+
+  .inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s;
+  }
+
+  .card.flipped .inner {
+    transform: rotateY(180deg);
+  }
+
+  .face {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    backface-visibility: hidden;
+    background-size: cover;
+    background-position: center;
+  }
+
+  .front {
+    transform: rotateY(180deg);
+  }
+
+  .special {
+    animation: pop 0.6s ease;
+  }
+
+  @keyframes pop {
+    0% { transform: scale(1) rotateY(180deg); }
+    50% { transform: scale(1.25) rotateY(180deg); }
+    100% { transform: scale(1) rotateY(180deg); }
+  }
+
+  .win {
+    position: fixed;
+    inset: 0;
+    background: rgba(255, 192, 220, 0.9);
+    display: none;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .win-box {
+    background: white;
+    padding: 30px;
+    border-radius: 24px;
+    text-align: center;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="app">
+  <h1>🤣啵奇们翻翻乐</h1>
+
+  <div class="buttons">
+    <button id="revealBtn">👀 开牌</button>
+    <button id="resetBtn">🔄 重置</button>
+  </div>
+
+  <div class="cards" id="cards"></div>
+</div>
+
+<div class="win" id="winBox">
+  <div class="win-box">
+    <h2>🎉 恭喜你赚麻啦！</h2>
+    <button onclick="resetGame()">再玩一次</button>
+  </div>
+</div>
+
+<script>
+  // ======= 素材配置 =======
+  const BACK_IMAGE = "./statics/background.jpg";
+  const SPECIAL_IMAGE = "./statics/special_card.jpg";
+  const NORMAL_IMAGES = [
+    "./statics/card0.jpg",
+    "./statics/card1.jpg",
+    "./statics/card2.jpg",
+    "./statics/card3.jpg",
+    "./statics/card4.jpg",
+    "./statics/card5.jpg",
+    "./statics/card6.jpg",
+    "./statics/card7.jpg",
+    "./statics/card8.jpg",
+    "./statics/card9.jpg"
+  ];
+
+  const cardsEl = document.getElementById("cards");
+  const winBox = document.getElementById("winBox");
+  const resetBtn = document.getElementById("resetBtn");
+  const revealBtn = document.getElementById("revealBtn");
+
+  let found = 0;
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function sound(freq, time = 0.2) {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.frequency.value = freq;
+    g.gain.value = 0.2;
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start();
+    o.stop(audioCtx.currentTime + time);
+  }
+
+  function shuffle(arr) {
+    return arr.sort(() => Math.random() - 0.5);
+  }
+
+  function resetGame() {
+    found = 0;
+    winBox.style.display = "none";
+    cardsEl.innerHTML = "";
+
+    const list = [
+      SPECIAL_IMAGE,
+      SPECIAL_IMAGE,
+      SPECIAL_IMAGE,
+      ...shuffle(NORMAL_IMAGES).slice(0, 3)
+    ];
+
+    shuffle(list);
+
+    list.forEach(img => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const inner = document.createElement("div");
+      inner.className = "inner";
+
+      const back = document.createElement("div");
+      back.className = "face";
+      back.style.backgroundImage = `url(${BACK_IMAGE})`;
+
+      const front = document.createElement("div");
+      front.className = "face front";
+      front.style.backgroundImage = `url(${img})`;
+
+      inner.appendChild(back);
+      inner.appendChild(front);
+      card.appendChild(inner);
+
+      card.onclick = () => {
+        if (card.classList.contains("flipped")) return;
+        card.classList.add("flipped");
+
+        if (img === SPECIAL_IMAGE) {
+          front.classList.add("special");
+          sound(1000);
+
+          found++;
+          if (found === 3) {
+            setTimeout(() => {
+              sound(600, 0.4);
+              winBox.style.display = "flex";
+            }, 400);
+          }
+        }
+      };
+
+      cardsEl.appendChild(card);
+    });
+  }
+
+  revealBtn.onclick = () =>
+    document.querySelectorAll(".card").forEach(c => c.classList.add("flipped"));
+
+  resetBtn.onclick = resetGame;
+
+  resetGame();
+</script>
+
+</body>
+</html>
